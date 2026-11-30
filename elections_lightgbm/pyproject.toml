@@ -1,0 +1,19 @@
+[project]
+name = "elections-lightgbm"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Josef Hřebec", email = "josef.hrebec@dcos.cz" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "pandas>=3.1.1",
+]
+
+[project.scripts]
+elections-lightgbm = "elections_lightgbm:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
