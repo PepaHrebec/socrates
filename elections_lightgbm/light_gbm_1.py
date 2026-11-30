@@ -55,15 +55,40 @@ results = results.merge(demo, on="municipality", how="left", validate="many_to_o
 
 results = results.merge(polls, on=["year", "party"], how="left", validate="many_to_one")
 
-data = pd.DataFrame(
-    {
-        "share": results["share"],
-        "prev_share": results["prev_share"],
-        "avg_income": results["avg_income"],
-        "pct_university": results["pct_university"],
-        "poll": results["poll"],
-    }
+# data = pd.DataFrame(
+#     {
+#         "share": results["share"],
+#         "prev_share": results["prev_share"],
+#         "avg_income": results["avg_income"],
+#         "pct_university": results["pct_university"],
+#         "poll": results["poll"],
+#     }
+# )
+
+# print(data.shape)
+# print(len(data[data["prev_share"].isnull()]))
+#
+data = results[
+    ["year", "party", "share", "prev_share", "avg_income", "pct_university", "poll"]
+].copy()
+data["party"] = data["party"].astype("category")
+features = ["party", "prev_share", "avg_income", "pct_university", "poll"]
+
+train = data[data["year"] <= 2018]
+test = data[data["year"] == 2022]
+
+model = lgb.LGBMRegressor(
+    n_estimators=2000, learning_rate=0.05, num_leaves=15, verbose=-1
+)
+model.fit(
+    train[features],
+    train["share"],
+    eval_set=[(test[features], test["share"])],
+    eval_metric="l1",
+    callbacks=[lgb.early_stopping(50, verbose=False)],
 )
 
-print(data.shape)
-print(len(data[data["prev_share"].isnull()]))
+pred = model.predict(test[features])
+print("best number of trees:", model.best_iteration_)
+print("model MAE:   ", round((test["share"] - pred).abs().mean(), 2))
+print("baseline MAE:", round((test["share"] - test["prev_share"]).abs().mean(), 2))
