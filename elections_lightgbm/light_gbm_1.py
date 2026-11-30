@@ -1,3 +1,4 @@
+import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
@@ -43,3 +44,26 @@ results = pd.concat(rows, ignore_index=True)
 nat = results.groupby(["year", "party"])["votes"].sum()
 nat = nat / nat.groupby(level="year").transform("sum") * 100
 polls = (nat + rng.normal(0, 1.5, len(nat))).round(1).rename("poll").reset_index()
+
+totals = results.groupby(["municipality", "year"])["votes"].transform("sum")
+results["share"] = (results["votes"] / totals * 100).round(1)
+
+results = results.sort_values(["municipality", "year", "party"])
+results["prev_share"] = results.groupby(["municipality", "party"])["share"].shift(1)
+
+results = results.merge(demo, on="municipality", how="left", validate="many_to_one")
+
+results = results.merge(polls, on=["year", "party"], how="left", validate="many_to_one")
+
+data = pd.DataFrame(
+    {
+        "share": results["share"],
+        "prev_share": results["prev_share"],
+        "avg_income": results["avg_income"],
+        "pct_university": results["pct_university"],
+        "poll": results["poll"],
+    }
+)
+
+print(data.shape)
+print(len(data[data["prev_share"].isnull()]))
